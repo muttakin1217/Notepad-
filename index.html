@@ -1,0 +1,935 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ghost Notepad</title>
+
+<style>
+*{
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+}
+
+:root{
+    --bg:#f5f7fb;
+    --card:#ffffff;
+    --text:#171923;
+    --muted:#777d8a;
+    --border:#e6e8ee;
+    --accent:#635bff;
+    --accent2:#8b5cf6;
+    --danger:#ef4444;
+    --shadow:0 10px 35px rgba(20,20,40,.08);
+}
+
+body.dark{
+    --bg:#0c0d12;
+    --card:#15171f;
+    --text:#f5f7ff;
+    --muted:#9298a7;
+    --border:#272a35;
+    --shadow:0 10px 35px rgba(0,0,0,.35);
+}
+
+body{
+    font-family:Inter,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+    background:var(--bg);
+    color:var(--text);
+    height:100vh;
+    overflow:hidden;
+    transition:.25s;
+}
+
+/* APP */
+.app{
+    display:flex;
+    height:100vh;
+}
+
+/* SIDEBAR */
+.sidebar{
+    width:310px;
+    background:var(--card);
+    border-right:1px solid var(--border);
+    display:flex;
+    flex-direction:column;
+    z-index:5;
+}
+
+.logo{
+    padding:22px;
+    display:flex;
+    align-items:center;
+    gap:12px;
+    font-size:20px;
+    font-weight:800;
+}
+
+.logo-icon{
+    width:40px;
+    height:40px;
+    border-radius:12px;
+    background:linear-gradient(135deg,var(--accent),var(--accent2));
+    display:grid;
+    place-items:center;
+    color:white;
+    font-size:20px;
+    box-shadow:0 8px 20px rgba(99,91,255,.25);
+}
+
+.search{
+    margin:0 18px 15px;
+    position:relative;
+}
+
+.search input{
+    width:100%;
+    height:44px;
+    border:1px solid var(--border);
+    background:var(--bg);
+    color:var(--text);
+    outline:none;
+    border-radius:12px;
+    padding:0 14px 0 42px;
+    font-size:14px;
+}
+
+.search span{
+    position:absolute;
+    left:14px;
+    top:12px;
+    color:var(--muted);
+}
+
+.new-note{
+    margin:0 18px 18px;
+    height:45px;
+    border:none;
+    border-radius:12px;
+    color:white;
+    background:linear-gradient(135deg,var(--accent),var(--accent2));
+    font-weight:700;
+    cursor:pointer;
+    transition:.2s;
+}
+
+.new-note:hover{
+    transform:translateY(-1px);
+    box-shadow:0 8px 20px rgba(99,91,255,.25);
+}
+
+.notes{
+    flex:1;
+    overflow-y:auto;
+    padding:0 12px 15px;
+}
+
+.note-item{
+    padding:14px;
+    border-radius:12px;
+    margin-bottom:7px;
+    cursor:pointer;
+    border:1px solid transparent;
+    transition:.2s;
+}
+
+.note-item:hover{
+    background:var(--bg);
+}
+
+.note-item.active{
+    background:rgba(99,91,255,.10);
+    border-color:rgba(99,91,255,.18);
+}
+
+.note-title{
+    font-size:14px;
+    font-weight:700;
+    white-space:nowrap;
+    overflow:hidden;
+    text-overflow:ellipsis;
+}
+
+.note-preview{
+    color:var(--muted);
+    font-size:12px;
+    margin-top:5px;
+    white-space:nowrap;
+    overflow:hidden;
+    text-overflow:ellipsis;
+}
+
+.note-date{
+    color:var(--muted);
+    font-size:10px;
+    margin-top:7px;
+}
+
+.empty{
+    text-align:center;
+    color:var(--muted);
+    padding:30px 15px;
+    font-size:13px;
+}
+
+/* MAIN */
+.main{
+    flex:1;
+    display:flex;
+    flex-direction:column;
+    min-width:0;
+}
+
+.topbar{
+    height:70px;
+    border-bottom:1px solid var(--border);
+    background:var(--card);
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    padding:0 22px;
+}
+
+.top-left{
+    display:flex;
+    align-items:center;
+    gap:10px;
+    min-width:0;
+}
+
+.mobile-menu{
+    display:none;
+}
+
+.title-input{
+    border:none;
+    outline:none;
+    background:transparent;
+    color:var(--text);
+    font-size:18px;
+    font-weight:800;
+    width:min(450px,45vw);
+}
+
+.actions{
+    display:flex;
+    gap:7px;
+}
+
+.icon-btn{
+    width:38px;
+    height:38px;
+    border:1px solid var(--border);
+    background:var(--bg);
+    color:var(--text);
+    border-radius:10px;
+    cursor:pointer;
+    font-size:16px;
+    transition:.2s;
+}
+
+.icon-btn:hover{
+    border-color:var(--accent);
+    color:var(--accent);
+}
+
+.icon-btn.delete:hover{
+    color:var(--danger);
+    border-color:var(--danger);
+}
+
+.editor-wrap{
+    flex:1;
+    padding:28px;
+    overflow:auto;
+}
+
+.editor{
+    max-width:950px;
+    margin:auto;
+    min-height:100%;
+    background:var(--card);
+    border:1px solid var(--border);
+    border-radius:18px;
+    box-shadow:var(--shadow);
+    overflow:hidden;
+    display:flex;
+    flex-direction:column;
+}
+
+textarea{
+    flex:1;
+    width:100%;
+    min-height:550px;
+    resize:none;
+    border:none;
+    outline:none;
+    background:transparent;
+    color:var(--text);
+    padding:28px;
+    font-family:inherit;
+    font-size:16px;
+    line-height:1.8;
+}
+
+.status{
+    height:42px;
+    border-top:1px solid var(--border);
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    padding:0 18px;
+    color:var(--muted);
+    font-size:11px;
+}
+
+.status-left{
+    display:flex;
+    gap:15px;
+}
+
+/* MOBILE */
+@media(max-width:750px){
+
+    .sidebar{
+        position:fixed;
+        left:-320px;
+        top:0;
+        bottom:0;
+        transition:.25s;
+        box-shadow:10px 0 35px rgba(0,0,0,.15);
+    }
+
+    .sidebar.open{
+        left:0;
+    }
+
+    .mobile-menu{
+        display:block;
+    }
+
+    .topbar{
+        padding:0 12px;
+    }
+
+    .title-input{
+        width:35vw;
+        font-size:16px;
+    }
+
+    .editor-wrap{
+        padding:12px;
+    }
+
+    .editor{
+        border-radius:14px;
+    }
+
+    textarea{
+        padding:20px;
+        font-size:15px;
+        min-height:500px;
+    }
+
+    .actions{
+        gap:4px;
+    }
+
+    .icon-btn{
+        width:35px;
+        height:35px;
+    }
+
+    .action-hide-mobile{
+        display:none;
+    }
+}
+
+/* SCROLLBAR */
+::-webkit-scrollbar{
+    width:6px;
+}
+
+::-webkit-scrollbar-thumb{
+    background:#8884;
+    border-radius:20px;
+}
+</style>
+</head>
+
+<body>
+
+<div class="app">
+
+    <!-- SIDEBAR -->
+    <aside class="sidebar" id="sidebar">
+
+        <div class="logo">
+            <div class="logo-icon">✎</div>
+            Ghost Notepad
+        </div>
+
+        <div class="search">
+            <span>⌕</span>
+            <input id="searchInput" type="text" placeholder="Search notes...">
+        </div>
+
+        <button class="new-note" onclick="createNote()">
+            ＋ New Note
+        </button>
+
+        <div class="notes" id="notesList"></div>
+
+    </aside>
+
+    <!-- MAIN -->
+    <main class="main">
+
+        <header class="topbar">
+
+            <div class="top-left">
+
+                <button class="icon-btn mobile-menu" onclick="toggleSidebar()">
+                    ☰
+                </button>
+
+                <input
+                    id="titleInput"
+                    class="title-input"
+                    placeholder="Untitled Note"
+                    oninput="updateTitle()"
+                >
+
+            </div>
+
+            <div class="actions">
+
+                <button class="icon-btn" title="Copy" onclick="copyNote()">
+                    ⧉
+                </button>
+
+                <button class="icon-btn action-hide-mobile" title="Download" onclick="downloadNote()">
+                    ↓
+                </button>
+
+                <button class="icon-btn" title="Theme" onclick="toggleTheme()">
+                    ☾
+                </button>
+
+                <button class="icon-btn delete" title="Delete" onclick="deleteNote()">
+                    🗑
+                </button>
+
+            </div>
+
+        </header>
+
+        <section class="editor-wrap">
+
+            <div class="editor">
+
+                <textarea
+                    id="contentInput"
+                    placeholder="Start writing your note..."
+                    oninput="updateContent()"
+                ></textarea>
+
+                <div class="status">
+
+                    <div class="status-left">
+                        <span id="wordCount">0 words</span>
+                        <span id="charCount">0 characters</span>
+                    </div>
+
+                    <span id="saveStatus">Saved</span>
+
+                </div>
+
+            </div>
+
+        </section>
+
+    </main>
+
+</div>
+
+<script>
+
+/* =========================
+   DATA
+========================= */
+
+let notes = JSON.parse(localStorage.getItem("ghostNotes")) || [];
+let currentId = null;
+
+const titleInput = document.getElementById("titleInput");
+const contentInput = document.getElementById("contentInput");
+const notesList = document.getElementById("notesList");
+const searchInput = document.getElementById("searchInput");
+const saveStatus = document.getElementById("saveStatus");
+
+/* =========================
+   INITIALIZE
+========================= */
+
+function init(){
+
+    loadTheme();
+
+    if(notes.length === 0){
+        createNote();
+    }else{
+        currentId = notes[0].id;
+        loadNote();
+        renderNotes();
+    }
+}
+
+init();
+
+/* =========================
+   CREATE NOTE
+========================= */
+
+function createNote(){
+
+    const note = {
+        id: Date.now(),
+        title: "Untitled Note",
+        content: "",
+        updated: Date.now()
+    };
+
+    notes.unshift(note);
+
+    currentId = note.id;
+
+    saveNotes();
+    loadNote();
+    renderNotes();
+
+    titleInput.focus();
+
+    closeSidebar();
+}
+
+/* =========================
+   LOAD NOTE
+========================= */
+
+function loadNote(){
+
+    const note = notes.find(n => n.id === currentId);
+
+    if(!note) return;
+
+    titleInput.value = note.title;
+    contentInput.value = note.content;
+
+    updateStats();
+    renderNotes();
+}
+
+/* =========================
+   UPDATE TITLE
+========================= */
+
+function updateTitle(){
+
+    const note = getCurrentNote();
+
+    if(!note) return;
+
+    note.title = titleInput.value || "Untitled Note";
+    note.updated = Date.now();
+
+    autoSave();
+    renderNotes();
+}
+
+/* =========================
+   UPDATE CONTENT
+========================= */
+
+function updateContent(){
+
+    const note = getCurrentNote();
+
+    if(!note) return;
+
+    note.content = contentInput.value;
+    note.updated = Date.now();
+
+    updateStats();
+    autoSave();
+    renderNotes();
+}
+
+/* =========================
+   AUTO SAVE
+========================= */
+
+let saveTimer;
+
+function autoSave(){
+
+    saveStatus.textContent = "Saving...";
+
+    clearTimeout(saveTimer);
+
+    saveTimer = setTimeout(() => {
+
+        saveNotes();
+
+        saveStatus.textContent = "Saved";
+
+    },400);
+}
+
+function saveNotes(){
+
+    localStorage.setItem(
+        "ghostNotes",
+        JSON.stringify(notes)
+    );
+}
+
+/* =========================
+   GET CURRENT NOTE
+========================= */
+
+function getCurrentNote(){
+
+    return notes.find(n => n.id === currentId);
+
+}
+
+/* =========================
+   RENDER NOTES
+========================= */
+
+function renderNotes(){
+
+    const search = searchInput.value.toLowerCase().trim();
+
+    const filtered = notes.filter(note => {
+
+        return (
+            note.title.toLowerCase().includes(search) ||
+            note.content.toLowerCase().includes(search)
+        );
+
+    });
+
+    notesList.innerHTML = "";
+
+    if(filtered.length === 0){
+
+        notesList.innerHTML =
+            `<div class="empty">No notes found</div>`;
+
+        return;
+    }
+
+    filtered.forEach(note => {
+
+        const item = document.createElement("div");
+
+        item.className =
+            "note-item " +
+            (note.id === currentId ? "active" : "");
+
+        const preview =
+            note.content.replace(/\n/g," ") ||
+            "No content";
+
+        item.innerHTML = `
+            <div class="note-title">
+                ${escapeHTML(note.title)}
+            </div>
+
+            <div class="note-preview">
+                ${escapeHTML(preview)}
+            </div>
+
+            <div class="note-date">
+                ${formatDate(note.updated)}
+            </div>
+        `;
+
+        item.onclick = () => {
+
+            currentId = note.id;
+
+            loadNote();
+
+            closeSidebar();
+
+        };
+
+        notesList.appendChild(item);
+
+    });
+}
+
+/* =========================
+   SEARCH
+========================= */
+
+searchInput.addEventListener(
+    "input",
+    renderNotes
+);
+
+/* =========================
+   DELETE
+========================= */
+
+function deleteNote(){
+
+    if(notes.length === 0) return;
+
+    const note = getCurrentNote();
+
+    if(!note) return;
+
+    const confirmed =
+        confirm("Delete this note?");
+
+    if(!confirmed) return;
+
+    notes = notes.filter(
+        n => n.id !== currentId
+    );
+
+    if(notes.length === 0){
+
+        currentId = null;
+        createNote();
+
+    }else{
+
+        currentId = notes[0].id;
+
+        saveNotes();
+        loadNote();
+        renderNotes();
+
+    }
+
+}
+
+/* =========================
+   COPY
+========================= */
+
+async function copyNote(){
+
+    const text = contentInput.value;
+
+    if(!text){
+        alert("There is nothing to copy.");
+        return;
+    }
+
+    try{
+
+        await navigator.clipboard.writeText(text);
+
+        saveStatus.textContent = "Copied!";
+
+        setTimeout(() => {
+            saveStatus.textContent = "Saved";
+        },1500);
+
+    }catch{
+
+        alert("Copy failed.");
+
+    }
+
+}
+
+/* =========================
+   DOWNLOAD
+========================= */
+
+function downloadNote(){
+
+    const note = getCurrentNote();
+
+    if(!note) return;
+
+    const text =
+        note.title +
+        "\n\n" +
+        note.content;
+
+    const blob =
+        new Blob([text], {
+            type:"text/plain"
+        });
+
+    const url =
+        URL.createObjectURL(blob);
+
+    const a =
+        document.createElement("a");
+
+    a.href = url;
+
+    a.download =
+        sanitizeFilename(note.title) +
+        ".txt";
+
+    a.click();
+
+    URL.revokeObjectURL(url);
+
+}
+
+/* =========================
+   STATS
+========================= */
+
+function updateStats(){
+
+    const text = contentInput.value.trim();
+
+    const words =
+        text ?
+        text.split(/\s+/).length :
+        0;
+
+    const chars =
+        contentInput.value.length;
+
+    document.getElementById(
+        "wordCount"
+    ).textContent =
+        words + " words";
+
+    document.getElementById(
+        "charCount"
+    ).textContent =
+        chars + " characters";
+
+}
+
+/* =========================
+   DARK / LIGHT
+========================= */
+
+function toggleTheme(){
+
+    document.body.classList.toggle("dark");
+
+    localStorage.setItem(
+        "ghostTheme",
+        document.body.classList.contains("dark")
+        ? "dark"
+        : "light"
+    );
+
+}
+
+function loadTheme(){
+
+    const theme =
+        localStorage.getItem("ghostTheme");
+
+    if(theme === "dark"){
+        document.body.classList.add("dark");
+    }
+
+}
+
+/* =========================
+   MOBILE SIDEBAR
+========================= */
+
+function toggleSidebar(){
+
+    document
+        .getElementById("sidebar")
+        .classList.toggle("open");
+
+}
+
+function closeSidebar(){
+
+    document
+        .getElementById("sidebar")
+        .classList.remove("open");
+
+}
+
+/* =========================
+   HELPERS
+========================= */
+
+function formatDate(timestamp){
+
+    const date =
+        new Date(timestamp);
+
+    return date.toLocaleString(
+        undefined,
+        {
+            month:"short",
+            day:"numeric",
+            hour:"2-digit",
+            minute:"2-digit"
+        }
+    );
+
+}
+
+function sanitizeFilename(name){
+
+    return name
+        .replace(/[<>:"/\\|?*]/g,"")
+        .trim() ||
+        "note";
+
+}
+
+function escapeHTML(str){
+
+    return str
+        .replace(/&/g,"&amp;")
+        .replace(/</g,"&lt;")
+        .replace(/>/g,"&gt;")
+        .replace(/"/g,"&quot;")
+        .replace(/'/g,"&#039;");
+
+}
+
+/* Keyboard shortcut:
+   Ctrl + N = New Note
+*/
+
+document.addEventListener(
+    "keydown",
+    e => {
+
+        if(
+            (e.ctrlKey || e.metaKey) &&
+            e.key.toLowerCase() === "n"
+        ){
+
+            e.preventDefault();
+
+            createNote();
+
+        }
+
+    }
+);
+
+</script>
+
+</body>
+          </html>
